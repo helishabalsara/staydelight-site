@@ -107,7 +107,7 @@
   let view = new Date(today.getFullYear(), today.getMonth(), 1), start = null, end = null;
   const months = root.querySelector('.cal__months'), title = root.querySelector('.cal__title'), sum = root.querySelector('.cal__sum');
   const hasRates = R.weekday > 0 || R.weekend > 0 || R.peak > 0;
-  const rateFor = d => { const k = key(d), w = d.getDay(); if (peak.has(k) && R.peak) return R.peak; return (w === 5 || w === 6) ? (R.weekend || R.weekday) : (R.weekday || R.weekend); };
+  const byDate = R.by_date || {}; const rateFor = d => { const k = key(d), w = d.getDay(); if (byDate[k]) return byDate[k]; if (peak.has(k) && R.peak) return R.peak; return (w === 5 || w === 6) ? (R.weekend || R.weekday) : (R.weekday || R.weekend); };
   const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
   const fill = () => { document.querySelectorAll('.sd-form').forEach(f => { if (f.elements.checkin) f.elements.checkin.value = start ? key(start) : ''; if (f.elements.checkout) f.elements.checkout.value = end ? key(end) : ''; }); };
   const summary = () => {
@@ -129,7 +129,8 @@
     const g = wrap.querySelector('.cal__g'); for (let i = 0; i < first.getDay(); i++) g.append(document.createElement('span'));
     for (let day = 1; day <= last.getDate(); day++) {
       const d = new Date(y, m, day), k = key(d), b = document.createElement('button'); b.type = 'button'; b.textContent = day; b.className = 'cal__d';
-      const off = d < today || blocked.has(k); if (off) { b.disabled = true; b.classList.add(blocked.has(k) ? 'is-booked' : 'is-past'); }
+      const freeNights = start && !end && d > start && (() => { for (let x = new Date(start); x < d; x.setDate(x.getDate() + 1)) if (blocked.has(key(x))) return false; return true; })();
+      const off = d < today || (blocked.has(k) && !freeNights); if (off) { b.disabled = true; b.classList.add(blocked.has(k) ? 'is-booked' : 'is-past'); } else if (blocked.has(k)) b.classList.add('is-booked-out');
       if (start && key(d) === key(start)) b.classList.add('is-start'); if (end && key(d) === key(end)) b.classList.add('is-end');
       if (start && end && d > start && d < end) b.classList.add('is-in');
       if (!off && hasRates) b.title = inr(rateFor(d)) + ' per night';
