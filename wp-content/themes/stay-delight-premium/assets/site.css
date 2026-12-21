@@ -601,3 +601,25 @@ img.pic { width: 100%; height: 100%; object-fit: cover; display: block; }
   .story__img { aspect-ratio: 16 / 9; border-radius: 18px; margin-top: 1rem; }
   .cta-band { flex-direction: column; text-align: center; border-radius: 22px; } .cta-band__btns { width: 100%; } .cta-band__btns .btn { flex: 1 1 0; min-width: 0; padding-inline: .8rem; font-size: .88rem; }
 }
+
+/* smaller buttons everywhere */
+.btn { min-height: 42px; padding: .55rem 1.35rem; font-size: .88rem; gap: .45rem; }
+.btn svg { width: 15px; height: 15px; }
+.searchbar .btn { min-height: 46px; }
+.header__cta, .header .btn { min-height: 38px; padding: .4rem 1.1rem; font-size: .85rem; }
+.wa-fab { padding: .55rem 1rem; font-size: .85rem; gap: .45rem; } .wa-fab svg { width: 20px; height: 20px; }
+@media (min-width: 900px) { .searchbar .btn { min-height: 48px; padding-inline: 1.5rem; } }
+@media (max-width: 640px) {
+  .btn { min-height: 40px; padding: .5rem 1.1rem; font-size: .85rem; }
+  .searchbar .btn { min-height: 42px; }
+  .wa-fab { padding: .5rem; width: 46px; height: 46px; justify-content: center; } .wa-fab span, .wa-fab strong { display: none; }
+  .drawer__foot .btn { min-height: 42px; }
+  .book-card .btn, .book-card .btn--block { min-height: 38px; padding: .45rem 1rem; font-size: .82rem; }
+  .cta-band__btns .btn { font-size: .82rem; }
+  .form-foot .btn, .sd-form .btn { min-height: 44px; }
+}
+
+/* owner benefits: plain boxes, no yellow line or numbers */
+.benefit { border-top: 1px solid var(--line); grid-template-rows: auto 1fr; }
+.benefit::before { content: none; display: none; }
+@media (max-width: 640px) { .wa-fab { width: 56px; height: 56px; padding: 0; right: 1rem; bottom: 1rem; } .wa-fab svg { width: 28px; height: 28px; } body:has(.book-card) .wa-fab { bottom: 5.6rem; } }
