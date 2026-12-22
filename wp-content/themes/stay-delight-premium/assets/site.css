@@ -942,3 +942,15 @@ body.home #enquire .form-card { padding: 1.1rem; } body.home #enquire .form-grid
 .vblock .feature__media { min-height: 420px; }
 .hero__bg { overflow: hidden; }
 .gtab { min-height: 42px; }
+/* Phone polish: readable offer text on dark, roomier amenities, guests field full width */
+.offer-band--hero span:not(.offer-band__ic) { color: rgba(241,234,222,.9); }
+@media (max-width: 520px) {
+  .amenity-list { grid-template-columns: 1fr !important; }
+  .searchbar .cell:nth-child(4) { grid-column: 1 / -1; }
+}
+@media (max-width: 899px) { body.single-villa .footer { padding-bottom: 5.5rem; } body.single-villa .wa-fab { bottom: 5.2rem; } }
+@media (max-width: 899px) {
+  .split__media .pic { width: 100%; height: auto; max-height: 420px; object-fit: cover; }
+  .footer { padding-bottom: 4.5rem; }
+  .section.page-top { padding-bottom: 2.5rem; }
+}
