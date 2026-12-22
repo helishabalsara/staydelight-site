@@ -1,0 +1,21 @@
+name: Sync Airbnb calendar
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/sync_airbnb.py
+        env:
+          AIRBNB_ICAL_URL: ${{ secrets.AIRBNB_ICAL_URL }}
+      - name: Save if changed
+        run: |
+          git config user.name "StayDelight sync"
+          git config user.email "noreply@staydelight.in"
+          git add availability.json
+          git diff --cached --quiet || (git commit -m "Update booked dates from Airbnb" && git push)

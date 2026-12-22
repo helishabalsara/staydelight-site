@@ -147,4 +147,13 @@
   root.querySelector('[data-cal-prev]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); });
   root.querySelector('[data-cal-next]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); });
   render();
+  /* Live booked dates: availability.json is refreshed every 5 minutes from the Airbnb calendar, and this page re-checks it every minute. If it can't be read, the dates built into the page are used. */
+  const refreshBooked = () => fetch('/availability.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !Array.isArray(j.blocked)) return;
+    const next = new Set(j.blocked); if (next.size === blocked.size && [...next].every(k => blocked.has(k))) return;
+    blocked.clear(); j.blocked.forEach(k => blocked.add(k));
+    if (start && end) { for (let x = new Date(start); x < end; x.setDate(x.getDate() + 1)) if (blocked.has(key(x))) { start = end = null; fill(); summary(); break; } }
+    render();
+  }).catch(() => {});
+  refreshBooked(); setInterval(refreshBooked, 60000);
 })();
