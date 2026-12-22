@@ -49,9 +49,9 @@
     const lines = form.dataset.kind === 'subscribe'
       ? ["Hello StayDelight, please send me your latest offers.", '', `My number: ${d.phone.trim()}`]
       : form.dataset.kind === 'booking'
-      ? ["Hello StayDelight, I'd like to check availability and book.", '', `Villa: ${d.villa}`, `Check-in: ${d.checkin}`, `Check-out: ${d.checkout}`, `Adults: ${d.adults}`, `Children: ${d.children || 0}`, `Meals: ${d.meal}`, `Name: ${d.name.trim()}`, `Phone: ${d.phone.trim()}`, `Email: ${d.email.trim()}`, (d.message || '').trim() ? `Special request: ${d.message.trim()}` : '']
+      ? ["Hello StayDelight, I'd like to check availability and book.", '', `Villa: ${d.villa}`, `Check-in: ${fmtDate(d.checkin)}`, `Check-out: ${fmtDate(d.checkout)}`, `Adults: ${d.adults}`, `Children: ${d.children || 0}`, `Meals: ${d.meal}`, `Name: ${d.name.trim()}`, `Phone: ${d.phone.trim()}`, `Email: ${d.email.trim()}`, (d.message || '').trim() ? `Special request: ${d.message.trim()}` : '']
       : form.dataset.kind === 'enquiry'
-      ? ["Hello StayDelight, I'd like to enquire about a stay.", '', `Villa: ${d.villa}`, `Check-in: ${d.checkin}`, `Check-out: ${d.checkout}`, `Guests: ${d.guests}`, `Name: ${d.name.trim()}`, `Phone: ${d.phone.trim()}`, `Email: ${d.email.trim()}`, d.message.trim() ? `Message: ${d.message.trim()}` : '']
+      ? ["Hello StayDelight, I'd like to enquire about a stay.", '', `Villa: ${d.villa}`, `Check-in: ${fmtDate(d.checkin)}`, `Check-out: ${fmtDate(d.checkout)}`, `Guests: ${d.guests}`, `Name: ${d.name.trim()}`, `Phone: ${d.phone.trim()}`, `Email: ${d.email.trim()}`, d.message.trim() ? `Message: ${d.message.trim()}` : '']
       : form.dataset.kind === 'workcation'
       ? ["Hello StayDelight, I'd like a quote for a Workcation.", '', `Company: ${(d.company || '').trim()}`, `Contact person: ${d.name.trim()}`, `Phone: ${d.phone.trim()}`, `Email: ${d.email.trim()}`, `Team size: ${d.teamsize}`, `Preferred dates: ${(d.dates || '').trim()}`, (d.requirements || '').trim() ? `Requirements: ${d.requirements.trim()}` : '']
       : ["Hello StayDelight, I'd like to list my property.", '', `Name: ${d.name.trim()}`, `Phone: ${d.phone.trim()}`, `Email: ${d.email.trim()}`, `Location: ${d.location.trim()}`, `Property details: ${d.details.trim()}`];
@@ -92,7 +92,18 @@
     show(n);
   };
   allBtns.forEach(b => b.addEventListener('click', () => open(items.indexOf(b))));
-  const all = $('[data-gallery-open]'); if (all) all.addEventListener('click', () => open(0));
+  /* "View all photos": every photo at once in a grid; tap one to open it large */
+  const openGrid = () => {
+    const gb = document.createElement('div'); gb.className = 'lightbox lightbox--grid'; gb.setAttribute('role', 'dialog'); gb.setAttribute('aria-modal', 'true'); gb.setAttribute('aria-label', 'All photographs');
+    gb.innerHTML = '<div class="lightbox__bar"><span>All photos · ' + items.length + '</span><button class="lightbox__btn" aria-label="Close">✕</button></div><div class="lbgrid"></div>';
+    const gk = e => { if (e.key === 'Escape') gx(); };
+    const gx = () => { gb.remove(); document.body.style.overflow = ''; removeEventListener('keydown', gk); };
+    const grid = $('.lbgrid', gb);
+    items.forEach((b, k) => { const t = document.createElement('button'); t.type = 'button'; t.className = 'lbgrid__i'; t.setAttribute('aria-label', b.dataset.alt || 'Photo ' + (k + 1)); const src = $('img', b); const im = document.createElement('img'); im.src = src ? (src.currentSrc || src.src) : b.dataset.full; im.alt = b.dataset.alt || ''; im.loading = 'lazy'; t.append(im); t.onclick = () => { gx(); open(k); }; grid.append(t); });
+    $('.lightbox__bar button', gb).onclick = gx;
+    document.body.append(gb); document.body.style.overflow = 'hidden'; addEventListener('keydown', gk);
+  };
+  const all = $('[data-gallery-open]'); if (all) all.addEventListener('click', openGrid);
 })();
 
 /* hide the floating WhatsApp button while the footer is on screen */
@@ -156,4 +167,107 @@
     render();
   }).catch(() => {});
   refreshBooked(); setInterval(refreshBooked, 60000);
+})();
+
+/* Hide the floating Book Now pill while the hero search card is on screen (it would cover it on phones) */
+(function () {
+  var targets = document.querySelectorAll('.hero .searchbar, main .sd-form');
+  if (!targets.length || !('IntersectionObserver' in window)) return;
+  var vis = new Set();
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); });
+    document.body.classList.toggle('hero-search-in-view', vis.size > 0);
+  }, { threshold: 0.1 });
+  targets.forEach(function (t) { io.observe(t); });
+})();
+
+/* 2027-02-20 -> 20 Feb 2027, for the WhatsApp enquiry text */
+function fmtDate(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return s;
+  return parseInt(m[3], 10) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m[2], 10) - 1] + ' ' + m[1];
+}
+
+/* Videos: start (muted) when scrolled into view, pause when out of view */
+(function () {
+  var vids = document.querySelectorAll('.vid video');
+  if (!vids.length || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  /* Homepage video: sound ON by default. Browsers only allow sound after the visitor has tapped or clicked
+     somewhere on the page; until then it plays muted, and the sound switches on at their first tap or click. */
+  var home = document.body.classList.contains('home');
+  vids.forEach(function (v) { v.muted = !home; v.loop = true; v.setAttribute('playsinline', ''); v.preload = 'metadata'; });
+  function startVid(v) {
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { v.muted = true; var q = v.play(); if (q && q.catch) q.catch(function () {}); });
+  }
+  var vio = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var v = e.target;
+      if (e.isIntersecting) startVid(v); else v.pause();
+    });
+  }, { threshold: 0.45 });
+  vids.forEach(function (v) { vio.observe(v); });
+  if (home) {
+    var unmute = function () { vids.forEach(function (v) { var was = !v.paused; v.muted = false; if (was && v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; v.play(); }); } }); ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { document.removeEventListener(t, unmute, true); }); };
+    ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { document.addEventListener(t, unmute, true); });
+  }
+})();
+
+/* Reviews strip: keeps drifting sideways; pauses on touch, hover or focus */
+(function () {
+  var strip = document.querySelector('.reviews');
+  if (!strip || strip.children.length < 2) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var kids = Array.prototype.slice.call(strip.children);
+  kids.forEach(function (k) { var c = k.cloneNode(true); c.classList.add('is-clone', 'in'); c.setAttribute('aria-hidden', 'true'); strip.appendChild(c); });
+  strip.style.scrollSnapType = 'none';
+  var paused = false, resumeT, last = 0, pos = strip.scrollLeft;
+  function hold() { paused = true; clearTimeout(resumeT); }
+  function release(ms) { clearTimeout(resumeT); resumeT = setTimeout(function () { pos = strip.scrollLeft; paused = false; }, ms || 1800); }
+  strip.addEventListener('mouseenter', hold); strip.addEventListener('mouseleave', function () { release(400); });
+  strip.addEventListener('focusin', hold); strip.addEventListener('focusout', function () { release(800); });
+  strip.addEventListener('touchstart', hold, { passive: true }); strip.addEventListener('touchend', function () { release(2500); }, { passive: true });
+  strip.addEventListener('wheel', function () { hold(); release(2500); }, { passive: true });
+  var onscreen = true;
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { onscreen = e[0].isIntersecting; }).observe(strip);
+  function step(t) {
+    if (!last) last = t; var dt = Math.min(t - last, 64); last = t;
+    if (!paused && onscreen && !document.hidden) {
+      var half = strip.children[kids.length].offsetLeft - strip.children[0].offsetLeft;
+      pos += 0.045 * dt;
+      if (pos >= half) pos -= half;
+      strip.scrollLeft = pos;
+    }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+
+/* Booked dates in the hero search and every enquiry form: warn and stop if the stay includes a night that is already booked */
+(function () {
+  var blocked = new Set(window.SD_BLOCKED || []);
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var key = function (x) { return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
+  function clash(a, b) {
+    if (!a || !b || b <= a) return false;
+    for (var x = new Date(a + 'T00:00:00'), end = new Date(b + 'T00:00:00'); x < end; x.setDate(x.getDate() + 1)) if (blocked.has(key(x))) return true;
+    return false;
+  }
+  fetch('/availability.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (j && Array.isArray(j.blocked)) { blocked = new Set(j.blocked); document.querySelectorAll('.searchbar, .sd-form').forEach(function (f) { f.dispatchEvent(new Event('sd-recheck')); }); }
+  }).catch(function () {});
+  var today = key(new Date());
+  document.querySelectorAll('.searchbar, .sd-form').forEach(function (f) {
+    var i = f.querySelector('[name=checkin]'), o = f.querySelector('[name=checkout]');
+    if (!i || !o) return;
+    i.min = today; o.min = today;
+    var msg = document.createElement('p');
+    msg.className = 'sd-clash'; msg.setAttribute('role', 'alert'); msg.hidden = true;
+    msg.textContent = 'Some of these nights are already booked. Please pick other dates, or see the availability calendar.';
+    (f.classList.contains('searchbar') ? f.parentNode : f).insertBefore(msg, f.classList.contains('searchbar') ? f.nextSibling : f.firstChild);
+    var check = function () { var bad = clash(i.value, o.value); msg.hidden = !bad; i.classList.toggle('is-clash', bad); o.classList.toggle('is-clash', bad); return bad; };
+    i.addEventListener('change', check); o.addEventListener('change', check); f.addEventListener('sd-recheck', check);
+    f.addEventListener('submit', function (e) { if (check()) { e.preventDefault(); e.stopImmediatePropagation(); msg.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, true);
+  });
 })();
