@@ -362,7 +362,7 @@ window.addEventListener('load', function () { setTimeout(function () { document.
     var kind = btn.dataset.send, label = btn.querySelector('span'), first = label.textContent, busy = false;
     var villa = btn.closest('[data-villa]').dataset.villa, slug = villa.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     var urls = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (a) { return a.href; });
-    var files = null, at = 0;
+    var got = {}, ready = {}, at = 0;
     function canFiles() {
       try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; }
     }
@@ -370,31 +370,34 @@ window.addEventListener('load', function () { setTimeout(function () { document.
       var u = kind === 'photos' ? location.origin + location.pathname : urls[0];
       window.open('https://wa.me/?text=' + encodeURIComponent(villa + ', Lonavala: ' + NAMES[kind] + '\n' + u), '_blank', 'noopener');
     }
-    function load() {
-      return Promise.all(urls.map(function (u, i) {
+    /* Loads only the next group of files, and remembers it */
+    function load(from) {
+      if (got[from]) return got[from];
+      got[from] = Promise.all(urls.slice(from, from + MAX).map(function (u, k) {
+        var i = from + k;
         return fetch(u).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.blob(); }).then(function (b) {
           var ext = kind === 'photos' ? 'jpg' : kind === 'pdf' ? 'pdf' : 'mp4', type = kind === 'photos' ? (b.type || 'image/jpeg') : kind === 'pdf' ? 'application/pdf' : 'video/mp4';
           return new File([b], slug + (kind === 'photos' ? '-' + (i + 1) : '-' + NAMES[kind]) + '.' + ext, { type: type });
         });
-      }));
+      })).then(function (f) { ready[from] = true; return f; });
+      got[from].catch(function () { delete got[from]; });
+      return got[from];
     }
     function reset() { at = 0; label.textContent = first; }
     btn.addEventListener('click', function () {
       if (busy) return;
       if (!canFiles()) { link(); return; }
       busy = true; btn.setAttribute('aria-busy', 'true');
-      if (!files) label.textContent = 'Getting ready…';
-      (files ? Promise.resolve(files) : load()).then(function (f) {
-        files = f;
-        var part = files.slice(at, at + MAX);
+      if (!ready[at]) label.textContent = 'Getting ready…';
+      load(at).then(function (part) {
         return navigator.share({ files: part, title: villa }).then(function () {
           at += part.length;
-          if (at >= files.length) { reset(); label.textContent = 'Sent. Send again?'; }
-          else label.textContent = 'Send next ' + Math.min(MAX, files.length - at) + ' photos';
+          if (at >= urls.length) { reset(); label.textContent = 'Sent. Send again?'; }
+          else { label.textContent = 'Send next ' + Math.min(MAX, urls.length - at) + ' photos'; load(at).catch(function () {}); }
         });
       }).catch(function (e) {
-        if (e && e.name === 'NotAllowedError' && files) label.textContent = 'Ready. Tap to send';
-        else if (e && e.name === 'AbortError') label.textContent = at ? 'Send next ' + Math.min(MAX, files.length - at) + ' photos' : first;
+        if (e && e.name === 'NotAllowedError' && ready[at]) label.textContent = 'Ready. Tap to send';
+        else if (e && e.name === 'AbortError') label.textContent = at ? 'Send next ' + Math.min(MAX, urls.length - at) + ' photos' : first;
         else { reset(); label.textContent = 'Could not send. Try again'; }
       }).then(function () { busy = false; btn.removeAttribute('aria-busy'); });
     });
