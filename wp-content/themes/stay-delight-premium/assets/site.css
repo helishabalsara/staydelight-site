@@ -1569,3 +1569,20 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
   .single-villa .gallery__item:first-child { grid-column: 1 / -1; aspect-ratio: 4/3; border-radius: 18px; }
   .single-villa .gallery__item:nth-child(n+6) { display: none; }
 }
+
+/* Villa page: smaller facts box, quieter than the villa name; soft borders on facts and check-in times (2026-12-23) */
+.spec-grid, .time { border-color: var(--line); } .spec + .spec { border-left-color: var(--line); }
+.spec b { font-size: 1.15rem; font-weight: 600; } .spec svg { width: 20px; height: 20px; }
+.villa-main .spec small { font-size: .75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.spec { padding: .8rem .4rem; }
+@media (max-width: 640px) { .spec { padding: .55rem .3rem; gap: .05rem; } .spec b { font-size: 1rem; } .spec svg { width: 18px; height: 18px; } }
+
+/* Weekday saving beside the price (2026-12-23) */
+.saving { display: table; margin-top: .4rem; padding: .25rem .7rem; border-radius: 999px; background: #cc9c3e; color: #0d0d0d; font: 700 .8rem/1.4 var(--sans); }
+@media (max-width: 999px) { .book-card .saving { margin-top: .15rem; padding: .1rem .5rem; font-size: .72rem; white-space: nowrap; } .book-card .saving__more { display: none; } .book-card { padding-inline: .8rem; gap: .6rem; } }
+
+/* Gallery closing box: white with a green border, like the owners box on the homepage (2026-12-23) */
+.cta-band.cta-band--white { background: #fff; border: 1px solid #072b19; box-shadow: var(--shadow); } .cta-band.cta-band--white h2 { color: var(--ink); }
+/* Small phones: price, button and WhatsApp all fit in the bottom bar */
+@media (max-width: 389px) { .book-card { gap: .4rem; padding-inline: .6rem; } .book-card .btn, .book-card .btn--block { padding-inline: .7rem; font-size: .78rem; } .book-card .saving { padding-inline: .4rem; font-size: .66rem; } }
+@media (max-width: 340px) { .book-card .btn, .book-card .btn--block { padding-inline: .5rem; font-size: .72rem; } .book-card .price { font-size: .88rem; } }
