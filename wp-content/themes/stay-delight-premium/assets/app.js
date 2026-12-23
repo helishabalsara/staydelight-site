@@ -382,7 +382,7 @@ window.addEventListener('load', function () { setTimeout(function () { document.
   }
   document.querySelectorAll('[data-send]').forEach(function (btn) {
     var kind = btn.dataset.send, label = btn.querySelector('span'), villa = btn.closest('[data-villa]').dataset.villa, slug = villa.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    var urls = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (a) { return a.href; }), one = {}, loaded = 0, tell = null;
+    var urls = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (a) { return !IOS && a.dataset.small ? new URL(a.dataset.small, location.href).href : a.href; }), one = {}, loaded = 0, tell = null;
     function file(i) {
       if (one[i]) return one[i];
       one[i] = fetch(urls[i]).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.blob(); }).then(function (b) {
@@ -437,9 +437,15 @@ window.addEventListener('load', function () { setTimeout(function () { document.
           lab.textContent = 'Could not send. Try again';
         }).then(function () { busy = false; b.removeAttribute('aria-busy'); });
       });
+      return load;
     }
     var many = kind === 'photos' && urls.length > MAX, joined = many && !IOS;
-    wire(btn, label, joined ? 'sheets' : 'all');
+    var ready = wire(btn, label, joined ? 'sheets' : 'all');
+    /* Get the photos ready quietly once this villa's gallery is open, so a tap opens the share menu at once */
+    if (kind === 'photos' && canFiles() && 'IntersectionObserver' in window && !(navigator.connection && navigator.connection.saveData)) {
+      var io = new IntersectionObserver(function (e) { if (e[e.length - 1].isIntersecting) { io.disconnect(); setTimeout(function () { ready().catch(function () {}); }, 1200); } });
+      io.observe(btn);
+    }
   });
 })();
 
