@@ -1515,3 +1515,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 .villa-main .bed svg { box-sizing: border-box; width: 38px; height: 38px; padding: 9px; border-radius: 50%; background: #041c10; color: var(--gold-2); }
 .villa-main .jump a { background: #041c10; border-color: #041c10; color: #fff; } .villa-main .jump a:hover { border-color: var(--gold); }
 .poolpic { margin-bottom: .9rem; border-radius: 18px; overflow: hidden; } .poolpic img { display: block; width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; }
+[data-send] svg { flex: none; } @media (max-width: 640px) { .sendbar__btns .btn { flex: 1 1 auto; padding-inline: .9rem; } }
+@media (min-width: 900px) { .single-villa .gallery__item:first-child img, .post-type-archive-villa .feature img { object-position: center bottom !important; } }
