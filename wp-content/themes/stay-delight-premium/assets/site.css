@@ -1634,3 +1634,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 /* Offers: join box, white with a simple border (2026-12-23) */
 .cta-band--join { box-shadow: none; } .cta-band--join p { margin: .4rem 0 0; color: var(--muted); } .cta-band--join .suboffer svg { width: 18px; height: 18px; }
 @media (min-width: 900px) { .cta-band--join .suboffer { width: auto; } }
+
+/* Final review: even heading sizes, no tiny text, no single word left on a line (2026-12-23) */
+h1, h2, .h-1, .h-2 { text-wrap: balance; }
+.searchbar label, .hero .searchbar label { font-size: .75rem; }
+.cal__d small { font-size: .69rem; letter-spacing: -.03em; }
+.villa-main .cut-note { font-size: .75rem; }
+@media (max-width: 640px) {
+  main h2.h-1, body.home .vidband h2.h-1 { font-size: 1.4rem !important; line-height: 1.22; }
+  .page-hero .eyebrow { font-size: .72rem; }
+  .crumbs { margin-bottom: .5rem; } .crumbs a { display: inline-block; padding: .4rem 0; } .crumbs { align-items: center; }
+}
+@media (max-width: 640px) { body.home .vidband .eyebrow { font-size: .72rem !important; } }
+.villa-main p.cut-note { font-size: .75rem !important; }
+@media (max-width: 345px) { .book-card { padding-left: .6rem !important; padding-right: .6rem !important; gap: .35rem !important; } .book-card .price > small:first-child, .book-card .from { display: none; } .book-card .btn { padding-left: .6rem !important; padding-right: .6rem !important; font-size: .74rem !important; } }
