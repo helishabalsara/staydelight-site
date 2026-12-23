@@ -440,6 +440,26 @@ window.addEventListener('load', function () { setTimeout(function () { document.
       return load;
     }
     var many = kind === 'photos' && urls.length > MAX, joined = many && !IOS;
+    /* Android: also save every photo to the phone, so all of them can be picked in WhatsApp as separate photos */
+    if (joined && /Android/.test(navigator.userAgent)) {
+      var list = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (x) { return x.href; });
+      var save = document.createElement('button'), tip = document.createElement('p'), saving = false;
+      save.type = 'button'; save.className = 'sendalt'; save.textContent = 'Save all ' + list.length + ' photos to phone';
+      tip.className = 'savetip'; tip.setAttribute('role', 'status'); tip.hidden = true;
+      btn.closest('.sendbar').append(save, tip);
+      save.addEventListener('click', function () {
+        if (saving) return; saving = true; tip.hidden = false; tip.textContent = 'If your phone asks, tap Allow.';
+        var i = 0;
+        (function next() {
+          if (i >= list.length) {
+            saving = false; save.textContent = 'Save all ' + list.length + ' photos again';
+            tip.textContent = 'When the downloads finish: open WhatsApp, tap attach, Gallery, Downloads, select all the photos and send.'; return;
+          }
+          var x = document.createElement('a'); x.href = list[i]; x.download = slug + '-' + ('0' + (i + 1)).slice(-2) + '.jpg'; document.body.appendChild(x); x.click(); x.remove();
+          i++; save.textContent = 'Saving ' + i + '/' + list.length; setTimeout(next, 450);
+        })();
+      });
+    }
     var ready = wire(btn, label, joined ? 'sheets' : 'all');
     /* Get the photos ready quietly once this villa's gallery is open, so a tap opens the share menu at once */
     if (kind === 'photos' && canFiles() && 'IntersectionObserver' in window && !(navigator.connection && navigator.connection.saveData)) {

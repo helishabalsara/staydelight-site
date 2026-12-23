@@ -1624,3 +1624,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 .suboffer { width: 100%; text-align: center; } .suboffer svg { width: 20px; height: 20px; }
 @media (max-width: 640px) { .suboffer .btn { width: 100%; } }
 @media (min-width: 1000px) { .book-card .price { white-space: nowrap; } .book-card .cut { font-size: .58em; } }
+
+.sendalt { margin: -.3rem 0 -.3rem; font-weight: 600; } .savetip { width: 100%; margin: 0; font-size: .85rem; line-height: 1.45; text-align: center; color: var(--muted); } .savetip[hidden] { display: none; }
