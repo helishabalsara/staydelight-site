@@ -1,21 +1,51 @@
 name: Sync Airbnb calendar
+# GitHub starts "every 5 minutes" schedules only every few hours, so one run stays awake,
+# checks Airbnb every 5 minutes for about 5 hours, then starts the next run.
+# The schedule is only a backup. To stop the sync, disable this workflow in the Actions tab.
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
+    inputs:
+      rounds:
+        description: How many 5-minute checks before the next run starts
+        default: "60"
 permissions:
   contents: write
+  actions: write
+concurrency:
+  group: sync-airbnb
+  cancel-in-progress: false
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-      - run: python scripts/sync_airbnb.py
+      - name: Check Airbnb every 5 minutes
         env:
           AIRBNB_ICAL_URL: ${{ secrets.AIRBNB_ICAL_URL }}
-      - name: Save if changed
+          ROUNDS: ${{ inputs.rounds || '60' }}
         run: |
           git config user.name "StayDelight sync"
           git config user.email "noreply@staydelight.in"
-          git add availability.json
-          git diff --cached --quiet || (git commit -m "Update booked dates from Airbnb" && git push)
+          check() {
+            git fetch -q origin main && git reset -q --hard origin/main || return 1
+            timeout 90 python scripts/sync_airbnb.py || return 1
+            git add availability.json
+            git diff --cached --quiet && return 0
+            git commit -qm "Update booked dates from Airbnb" && git push -q origin HEAD:main
+          }
+          fails=0
+          for i in $(seq 1 "$ROUNDS"); do
+            date -u
+            if check; then fails=0; else fails=$((fails+1)); echo "::warning::Check failed ($fails in a row)"; fi
+            [ "$i" -eq "$ROUNDS" ] || sleep 300
+          done
+          # a red run (and GitHub's email) if Airbnb could not be read for the last hour
+          [ "$fails" -lt 12 ]
+      - name: Start the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sync-airbnb.yml --repo "$GITHUB_REPOSITORY" --ref main
