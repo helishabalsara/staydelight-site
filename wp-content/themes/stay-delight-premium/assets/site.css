@@ -1626,3 +1626,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 
 /* Food: two boxes left, both full width */
 @media (min-width: 900px) { .meals--food { grid-template-columns: 1fr; } }
+
+/* Gallery closing box: less green, white button with a black border, soft box edge (2026-12-23) */
+.cta-band.cta-band--white { border-color: var(--line); }
+.cta-band--white .btn--primary:not([type=submit]) { background: #fff; color: #0d0d0d; border: 1.5px solid #0d0d0d; } .cta-band--white .btn--primary:not([type=submit]):hover { background: #f3f1ea; color: #0d0d0d; }
