@@ -353,122 +353,34 @@ function fmtDate(s) {
 /* Google Map: start loading soon after the page is ready, so it is there when the guest scrolls down */
 window.addEventListener('load', function () { setTimeout(function () { document.querySelectorAll('.map iframe[loading=lazy]').forEach(function (f) { if (f.offsetWidth) f.loading = 'eager'; }); }, 600); });
 
-/* Gallery: Send all photos / Send PDF / Send video.
-   iPhone: every photo in one go. Android: Chrome takes about 10 files per share, so photos are joined into at most
-   10 pictures (nothing cropped) and all sent in one go.
-   Computers, or phones that cannot share files: opens WhatsApp with a link. */
+/* Gallery: Send photo folder / Send PDF / Send video.
+   Folder: opens WhatsApp with a link to this villa's gallery (same on every phone and computer).
+   PDF and video: phones open the share menu with the real file; computers open WhatsApp with a link. */
 (function () {
-  var MAX = 10, NAMES = { photos: 'photos', pdf: 'brochure', video: 'video' };
-  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  function canFiles() {
-    try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; }
-  }
-  function picture(file) {
-    return new Promise(function (ok, no) { var i = new Image(), u = URL.createObjectURL(file); i.onload = function () { ok(i); }; i.onerror = function () { no(new Error('picture')); }; i.src = u; });
-  }
-  /* Joins a few photos into one picture: two in a row, each row the full width, no cropping */
-  function sheet(files, name) {
-    return Promise.all(files.map(picture)).then(function (im) {
-      var W = 1600, G = 12, rows = [], y = 0;
-      for (var i = 0; i < im.length; i += 2) {
-        var r = im.slice(i, i + 2), sum = r.reduce(function (s, p) { return s + p.naturalWidth / p.naturalHeight; }, 0);
-        rows.push({ r: r, y: y, h: Math.round((W - G * (r.length - 1)) / sum) }); y += rows[rows.length - 1].h + G;
-      }
-      var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = y - G;
-      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
-      rows.forEach(function (o) { var l = 0; o.r.forEach(function (p) { var w = o.h * p.naturalWidth / p.naturalHeight; x.drawImage(p, l, o.y, w, o.h); l += w + G; URL.revokeObjectURL(p.src); }); });
-      return new Promise(function (ok, no) { c.toBlob(function (b) { c.width = c.height = 0; b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(new Error('sheet')); }, 'image/jpeg', 0.88); });
-    });
-  }
+  var NAMES = { pdf: 'brochure', video: 'video' }, EXT = { pdf: 'pdf', video: 'mp4' }, TYPE = { pdf: 'application/pdf', video: 'video/mp4' };
+  function wa(text) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); }
   document.querySelectorAll('[data-send]').forEach(function (btn) {
-    var kind = btn.dataset.send, label = btn.querySelector('span'), villa = btn.closest('[data-villa]').dataset.villa, slug = villa.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    var urls = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (a) { return !IOS && a.dataset.small ? new URL(a.dataset.small, location.href).href : a.href; }), one = {}, loaded = 0, tell = null;
-    function file(i) {
-      if (one[i]) return one[i];
-      one[i] = fetch(urls[i]).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.blob(); }).then(function (b) {
-        var ext = kind === 'photos' ? 'jpg' : kind === 'pdf' ? 'pdf' : 'mp4', type = kind === 'photos' ? (b.type || 'image/jpeg') : kind === 'pdf' ? 'application/pdf' : 'video/mp4';
-        return new File([b], slug + (kind === 'photos' ? '-' + (i + 1) : '-' + NAMES[kind]) + '.' + ext, { type: type });
-      });
-      one[i].then(function () { loaded++; if (tell) tell(); }, function () { delete one[i]; });
-      return one[i];
+    var kind = btn.dataset.send, label = btn.querySelector('span'), first = label.textContent, box = btn.closest('[data-villa]'), villa = box.dataset.villa;
+    if (kind === 'folder') {
+      btn.addEventListener('click', function () { wa(villa + ', Lonavala: all ' + btn.dataset.count + ' photos in one place. Tap to open:\n' + location.origin + location.pathname + '#' + box.dataset.slug); });
+      return;
     }
-    function range(a, b) { var o = []; for (var i = a; i < Math.min(b, urls.length); i++) o.push(file(i)); return Promise.all(o); }
-    function sheets() {
-      var per = Math.ceil(urls.length / MAX), out = [], k = 0;
-      function next() {
-        if (k * per >= urls.length) return out;
-        return range(k * per, (k + 1) * per).then(function (f) { return sheet(f, slug + '-photos-' + (k + 1) + '.jpg'); }).then(function (s) { out.push(s); k++; return next(); });
-      }
-      range(0, urls.length).catch(function () {});
-      return Promise.resolve().then(next);
+    var url = btn.nextElementSibling.querySelector('a').href, file = null, busy = false;
+    function canFile() {
+      try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.' + EXT[kind], { type: TYPE[kind] })] }); } catch (e) { return false; }
     }
-    function link() {
-      if (kind === 'folder') {
-        window.open('https://wa.me/?text=' + encodeURIComponent(villa + ', Lonavala: all ' + btn.dataset.count + ' photos in one place. Tap to open:\n' + location.origin + location.pathname + '#' + btn.closest('[data-villa]').dataset.slug), '_blank', 'noopener'); return;
-      }
-      var u = kind === 'photos' ? location.origin + location.pathname + location.hash : urls[0];
-      window.open('https://wa.me/?text=' + encodeURIComponent(villa + ', Lonavala: ' + NAMES[kind] + '\n' + u), '_blank', 'noopener');
+    function load() {
+      if (!file) { file = fetch(url).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.blob(); }).then(function (b) { return new File([b], villa.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + NAMES[kind] + '.' + EXT[kind], { type: TYPE[kind] }); }); file.catch(function () { file = null; }); }
+      return file;
     }
-    /* mode: 'all' = every file at once, 'sheets' = joined pictures at once (also the fallback if a phone refuses 'all') */
-    function wire(b, lab, mode) {
-      var first = lab.textContent, busy = false, got = {}, ready = {}, refused = 0;
-      function load() {
-        var k = mode; if (got[k]) return got[k];
-        got[k] = mode === 'sheets' ? sheets() : range(0, urls.length);
-        got[k].then(function () { ready[k] = true; }, function () { delete got[k]; });
-        return got[k];
-      }
-      b.addEventListener('click', function () {
-        if (busy) return;
-        if (kind === 'folder' || !canFiles()) { link(); return; }
-        busy = true; b.setAttribute('aria-busy', 'true');
-        if (!ready[mode]) {
-          var goal = urls.length;
-          tell = function () { lab.textContent = 'Getting ready' + (goal > 1 ? ' ' + Math.min(loaded, goal) + '/' + goal : '…'); }; tell();
-        }
-        load().then(function (part) {
-          tell = null;
-          return navigator.share({ files: part, title: villa }).then(function () {
-            refused = 0; lab.textContent = 'Sent. Send again?';
-          });
-        }).catch(function (e) {
-          var n = e && e.name; tell = null;
-          if (n === 'AbortError') { lab.textContent = first; return; }
-          if (n === 'NotAllowedError' && !refused++) { lab.textContent = 'Ready. Tap to send'; return; }
-          refused = 0;
-          if (mode === 'all' && urls.length > MAX && ready[mode]) { mode = 'sheets'; lab.textContent = 'Tap again to send all'; return; }
-          lab.textContent = 'Could not send. Try again';
-        }).then(function () { busy = false; b.removeAttribute('aria-busy'); });
-      });
-      return load;
-    }
-    var many = kind === 'photos' && urls.length > MAX, joined = many && !IOS;
-    /* Android: also save every photo to the phone, so all of them can be picked in WhatsApp as separate photos */
-    if (joined && /Android/.test(navigator.userAgent)) {
-      var list = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (x) { return x.href; });
-      var save = document.createElement('button'), tip = document.createElement('p'), saving = false;
-      save.type = 'button'; save.className = 'sendalt'; save.textContent = 'Save all ' + list.length + ' photos to phone';
-      tip.className = 'savetip'; tip.setAttribute('role', 'status'); tip.hidden = true;
-      btn.closest('.sendbar').append(save, tip);
-      save.addEventListener('click', function () {
-        if (saving) return; saving = true; tip.hidden = false; tip.textContent = 'If your phone asks, tap Allow.';
-        var i = 0;
-        (function next() {
-          if (i >= list.length) {
-            saving = false; save.textContent = 'Save all ' + list.length + ' photos again';
-            tip.textContent = 'When the downloads finish: open WhatsApp, tap attach, Gallery, Downloads, select all the photos and send.'; return;
-          }
-          var x = document.createElement('a'); x.href = list[i]; x.download = slug + '-' + ('0' + (i + 1)).slice(-2) + '.jpg'; document.body.appendChild(x); x.click(); x.remove();
-          i++; save.textContent = 'Saving ' + i + '/' + list.length; setTimeout(next, 450);
-        })();
-      });
-    }
-    var ready = wire(btn, label, joined ? 'sheets' : 'all');
-    /* Get the photos ready quietly once this villa's gallery is open, so a tap opens the share menu at once */
-    if (kind === 'photos' && canFiles() && 'IntersectionObserver' in window && !(navigator.connection && navigator.connection.saveData)) {
-      var io = new IntersectionObserver(function (e) { if (e[e.length - 1].isIntersecting) { io.disconnect(); setTimeout(function () { ready().catch(function () {}); }, 1200); } });
-      io.observe(btn);
-    }
+    btn.addEventListener('click', function () {
+      if (busy) return;
+      if (!canFile()) { wa(villa + ', Lonavala: ' + NAMES[kind] + '\n' + url); return; }
+      busy = true; btn.setAttribute('aria-busy', 'true'); label.textContent = 'Getting ready…';
+      load().then(function (f) { return navigator.share({ files: [f], title: villa }); }).then(function () { label.textContent = 'Sent. Send again?'; }, function (e) {
+        var n = e && e.name; label.textContent = n === 'AbortError' ? first : n === 'NotAllowedError' ? 'Ready. Tap to send' : 'Could not send. Try again';
+      }).then(function () { busy = false; btn.removeAttribute('aria-busy'); });
+    });
   });
 })();
 
