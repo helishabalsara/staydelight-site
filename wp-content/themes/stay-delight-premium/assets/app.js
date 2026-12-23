@@ -382,14 +382,14 @@ window.addEventListener('load', function () { setTimeout(function () { document.
   }
   document.querySelectorAll('[data-send]').forEach(function (btn) {
     var kind = btn.dataset.send, label = btn.querySelector('span'), villa = btn.closest('[data-villa]').dataset.villa, slug = villa.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    var urls = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (a) { return a.href; }), one = {};
+    var urls = [].map.call(btn.nextElementSibling.querySelectorAll('a'), function (a) { return a.href; }), one = {}, loaded = 0, tell = null;
     function file(i) {
       if (one[i]) return one[i];
       one[i] = fetch(urls[i]).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.blob(); }).then(function (b) {
         var ext = kind === 'photos' ? 'jpg' : kind === 'pdf' ? 'pdf' : 'mp4', type = kind === 'photos' ? (b.type || 'image/jpeg') : kind === 'pdf' ? 'application/pdf' : 'video/mp4';
         return new File([b], slug + (kind === 'photos' ? '-' + (i + 1) : '-' + NAMES[kind]) + '.' + ext, { type: type });
       });
-      one[i].catch(function () { delete one[i]; });
+      one[i].then(function () { loaded++; if (tell) tell(); }, function () { delete one[i]; });
       return one[i];
     }
     function range(a, b) { var o = []; for (var i = a; i < Math.min(b, urls.length); i++) o.push(file(i)); return Promise.all(o); }
@@ -420,14 +420,18 @@ window.addEventListener('load', function () { setTimeout(function () { document.
         if (busy) return;
         if (!canFiles()) { link(); return; }
         busy = true; b.setAttribute('aria-busy', 'true');
-        if (!ready[mode + at]) lab.textContent = 'Getting ready…';
+        if (!ready[mode + at]) {
+          var goal = mode === 'ten' ? Math.min(at + MAX, urls.length) : urls.length;
+          tell = function () { lab.textContent = 'Getting ready' + (goal > 1 ? ' ' + Math.min(loaded, goal) + '/' + goal : '…'); }; tell();
+        }
         load().then(function (part) {
+          tell = null;
           return navigator.share({ files: part, title: villa }).then(function () {
             refused = 0; at += mode === 'ten' ? part.length : urls.length;
             if (at >= urls.length) { at = 0; lab.textContent = 'Sent. Send again?'; } else { lab.textContent = idle(); load().catch(function () {}); }
           });
         }).catch(function (e) {
-          var n = e && e.name;
+          var n = e && e.name; tell = null;
           if (n === 'AbortError') { lab.textContent = idle(); return; }
           if (n === 'NotAllowedError' && !refused++) { lab.textContent = 'Ready. Tap to send'; return; }
           refused = 0;
