@@ -1586,3 +1586,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 /* Small phones: price, button and WhatsApp all fit in the bottom bar */
 @media (max-width: 389px) { .book-card { gap: .4rem; padding-inline: .6rem; } .book-card .btn, .book-card .btn--block { padding-inline: .7rem; font-size: .78rem; } .book-card .saving { padding-inline: .4rem; font-size: .66rem; } }
 @media (max-width: 340px) { .book-card .btn, .book-card .btn--block { padding-inline: .5rem; font-size: .72rem; } .book-card .price { font-size: .88rem; } }
+
+/* Small link under the send buttons (Android phones) */
+.sendalt { width: 100%; min-height: 40px; margin: -.4rem 0 -.5rem; padding: 0; background: none; border: 0; color: var(--ink); font: 500 .85rem/1.3 var(--sans); text-decoration: underline; text-underline-offset: 3px; text-align: center; }
+/* Small boxes on every page: no border, just a soft shadow. Only big white boxes keep a border (2026-12-23) */
+.principle, .benefit, .inc__i, .rule { border-color: transparent; box-shadow: 0 4px 16px -8px rgba(7,43,25,.22); }
+
+/* Homepage top photo: neutral shade is darker behind the words, lighter towards the bottom, so the text reads clearly (2026-12-23) */
+.hero__bg::after { background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,.62) 55%, rgba(0,0,0,.3) 100%); }
+.hero .lead { font-weight: 500; }
+@media (max-width: 640px) { .hero__bg::after { background: linear-gradient(180deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,.66) 52%, rgba(0,0,0,.3) 85%); } }
