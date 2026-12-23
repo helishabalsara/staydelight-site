@@ -1630,3 +1630,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 /* Gallery closing box: less green, white button with a black border, soft box edge (2026-12-23) */
 .cta-band.cta-band--white { border-color: var(--line); }
 .cta-band--white .btn--primary:not([type=submit]) { background: #fff; color: #0d0d0d; border: 1.5px solid #0d0d0d; } .cta-band--white .btn--primary:not([type=submit]):hover { background: #f3f1ea; color: #0d0d0d; }
+
+/* Offers: join box, white with a simple border (2026-12-23) */
+.cta-band--join { box-shadow: none; } .cta-band--join p { margin: .4rem 0 0; color: var(--muted); } .cta-band--join .suboffer svg { width: 18px; height: 18px; }
+@media (min-width: 900px) { .cta-band--join .suboffer { width: auto; } }
