@@ -1553,9 +1553,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 .feature .fact { background: #fff; box-shadow: inset 0 0 0 1px #072b19; }
 /* boxes with a black border */
 .spec-grid, .time, .review, .rule, .inc__i, .ownbox, .map { border-color: #0d0d0d; } .spec + .spec { border-left-color: #0d0d0d; }
-/* home occasions: green and outlined tiles take turns */
-.occ__i:nth-child(even), a.occ__i:nth-child(even):hover { background: #fff; box-shadow: inset 0 0 0 1px #072b19; color: #0d0d0d; }
-.occ__i:nth-child(even) span, .occ__i:nth-child(even) b { color: #0d0d0d; } .occ__i:nth-child(even) small, .occ__i:nth-child(even) em, .occ__i:nth-child(even) .occ__more { color: #82601c; }
 /* same icon style everywhere: gold on green */
 .inc__i .trust__ic, .rule .trust__ic { background: #072b19; color: var(--gold-2); } .inc__i .trust__ic svg, .rule .trust__ic svg { color: var(--gold-2); }
 /* calendar: no pale greens */
