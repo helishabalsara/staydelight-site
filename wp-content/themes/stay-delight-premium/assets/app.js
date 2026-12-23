@@ -403,6 +403,9 @@ window.addEventListener('load', function () { setTimeout(function () { document.
       return Promise.resolve().then(next);
     }
     function link() {
+      if (kind === 'folder') {
+        window.open('https://wa.me/?text=' + encodeURIComponent(villa + ', Lonavala: all ' + btn.dataset.count + ' photos in one place. Tap to open:\n' + location.origin + location.pathname + '#' + btn.closest('[data-villa]').dataset.slug), '_blank', 'noopener'); return;
+      }
       var u = kind === 'photos' ? location.origin + location.pathname + location.hash : urls[0];
       window.open('https://wa.me/?text=' + encodeURIComponent(villa + ', Lonavala: ' + NAMES[kind] + '\n' + u), '_blank', 'noopener');
     }
@@ -417,7 +420,7 @@ window.addEventListener('load', function () { setTimeout(function () { document.
       }
       b.addEventListener('click', function () {
         if (busy) return;
-        if (!canFiles()) { link(); return; }
+        if (kind === 'folder' || !canFiles()) { link(); return; }
         busy = true; b.setAttribute('aria-busy', 'true');
         if (!ready[mode]) {
           var goal = urls.length;
