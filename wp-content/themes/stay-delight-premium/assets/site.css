@@ -1596,3 +1596,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 .hero__bg::after { background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,.62) 55%, rgba(0,0,0,.3) 100%); }
 .hero .lead { font-weight: 500; }
 @media (max-width: 640px) { .hero__bg::after { background: linear-gradient(180deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,.66) 52%, rgba(0,0,0,.3) 85%); } }
+
+/* Peak rate cut out beside the starting price (2026-12-23) */
+.cut { font-size: .68em; font-weight: 500; color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; } .saving__night { display: none; }
+@media (max-width: 999px) { .book-card .pn { display: none; } .book-card .saving__night { display: inline; } .book-card .cut { font-size: .82em; } .book-card .price { white-space: nowrap; } .book-card .saving { padding: 0; background: none; font-weight: 500; } }
