@@ -1600,3 +1600,27 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 /* Peak rate cut out beside the starting price (2026-12-23) */
 .cut { font-size: .68em; font-weight: 500; color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; } .saving__night { display: none; }
 @media (max-width: 999px) { .book-card .pn { display: none; } .book-card .saving__night { display: inline; } .book-card .cut { font-size: .82em; } .book-card .price { white-space: nowrap; } .book-card .saving { padding: 0; background: none; font-weight: 500; } }
+
+/* Peak-date note for the starred cut price (2026-12-23) */
+.cut-star { font-size: .8rem !important; margin-left: .1em; vertical-align: super; line-height: 0; color: var(--muted); }
+.cut-note { margin: .6rem 0 0; font-size: .75rem; line-height: 1.4; color: var(--muted); } .feature > .cut-note { position: absolute; right: 1.2rem; bottom: .7rem; margin: 0; } .feature { position: relative; }
+.villa-main .cal + .cut-note { margin-bottom: 1rem; }
+/* Villa page: shorter, less text (2026-12-23) */
+.meals--short .meal { align-items: center; } .meals--short .meal h3 { margin: 0; }
+.beds.beds--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .villa-main .amenity-list { grid-template-columns: 1fr 1fr !important; gap: 0 .9rem; padding: .3rem .9rem; } .villa-main .amenity-list li { font-size: .84rem; line-height: 1.35; gap: .45rem; padding: .55rem 0; } .villa-main .amenity-list svg { width: 15px; height: 15px; flex: none; }
+  .villa-main .amenity-list li:nth-last-child(2) { border-bottom: 0; }
+  .meals--short { gap: .5rem; } .meals--short .meal { padding: .6rem .8rem; }
+}
+/* Footer on phones: no empty strip; the bottom bar slides away when the end of the footer is on screen */
+@media (max-width: 899px) {
+  html.bar-steps body .footer, html.bar-steps body:not(.single-villa) .footer { padding-bottom: calc(.6rem + env(safe-area-inset-bottom)) !important; } html.bar-steps body { padding-bottom: 0 !important; }
+  .book-card { transition: transform .3s var(--ease), visibility .3s; }
+  body.at-end .book-fab, body.at-end .wa-fab, body.at-end::after, body.at-end .book-card { transform: translateY(110px) !important; visibility: hidden !important; }
+}
+
+@media (max-width: 899px) { .feature > .cut-note { position: static; padding: 0 1.5rem 1rem; margin-top: -.6rem; } }
+.suboffer { width: 100%; text-align: center; } .suboffer svg { width: 20px; height: 20px; }
+@media (max-width: 640px) { .suboffer .btn { width: 100%; } }
+@media (min-width: 1000px) { .book-card .price { white-space: nowrap; } .book-card .cut { font-size: .58em; } }

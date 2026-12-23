@@ -355,7 +355,7 @@ window.addEventListener('load', function () { setTimeout(function () { document.
 
 /* Gallery: Send all photos / Send PDF / Send video.
    iPhone: every photo in one go. Android: Chrome takes about 10 files per share, so photos are joined into at most
-   10 pictures (nothing cropped) and all sent in one go; a small link still sends them one by one, 10 at a time.
+   10 pictures (nothing cropped) and all sent in one go.
    Computers, or phones that cannot share files: opens WhatsApp with a link. */
 (function () {
   var MAX = 10, NAMES = { photos: 'photos', pdf: 'brochure', video: 'video' };
@@ -406,46 +406,40 @@ window.addEventListener('load', function () { setTimeout(function () { document.
       var u = kind === 'photos' ? location.origin + location.pathname + location.hash : urls[0];
       window.open('https://wa.me/?text=' + encodeURIComponent(villa + ', Lonavala: ' + NAMES[kind] + '\n' + u), '_blank', 'noopener');
     }
-    /* mode: 'all' = every file at once, 'sheets' = joined pictures at once, 'ten' = 10 files at a time */
+    /* mode: 'all' = every file at once, 'sheets' = joined pictures at once (also the fallback if a phone refuses 'all') */
     function wire(b, lab, mode) {
-      var first = lab.textContent, busy = false, at = 0, got = {}, ready = {}, refused = 0;
+      var first = lab.textContent, busy = false, got = {}, ready = {}, refused = 0;
       function load() {
-        var k = mode + at; if (got[k]) return got[k];
-        got[k] = mode === 'sheets' ? sheets() : range(at, mode === 'ten' ? at + MAX : urls.length);
+        var k = mode; if (got[k]) return got[k];
+        got[k] = mode === 'sheets' ? sheets() : range(0, urls.length);
         got[k].then(function () { ready[k] = true; }, function () { delete got[k]; });
         return got[k];
       }
-      function idle() { return at ? 'Send next ' + Math.min(MAX, urls.length - at) + ' photos' : first; }
       b.addEventListener('click', function () {
         if (busy) return;
         if (!canFiles()) { link(); return; }
         busy = true; b.setAttribute('aria-busy', 'true');
-        if (!ready[mode + at]) {
-          var goal = mode === 'ten' ? Math.min(at + MAX, urls.length) : urls.length;
+        if (!ready[mode]) {
+          var goal = urls.length;
           tell = function () { lab.textContent = 'Getting ready' + (goal > 1 ? ' ' + Math.min(loaded, goal) + '/' + goal : '…'); }; tell();
         }
         load().then(function (part) {
           tell = null;
           return navigator.share({ files: part, title: villa }).then(function () {
-            refused = 0; at += mode === 'ten' ? part.length : urls.length;
-            if (at >= urls.length) { at = 0; lab.textContent = 'Sent. Send again?'; } else { lab.textContent = idle(); load().catch(function () {}); }
+            refused = 0; lab.textContent = 'Sent. Send again?';
           });
         }).catch(function (e) {
           var n = e && e.name; tell = null;
-          if (n === 'AbortError') { lab.textContent = idle(); return; }
+          if (n === 'AbortError') { lab.textContent = first; return; }
           if (n === 'NotAllowedError' && !refused++) { lab.textContent = 'Ready. Tap to send'; return; }
           refused = 0;
-          if (mode === 'all' && urls.length > MAX && ready[mode + at]) { mode = 'ten'; lab.textContent = 'Send first ' + MAX + ' photos'; return; }
-          at = 0; lab.textContent = 'Could not send. Try again';
+          if (mode === 'all' && urls.length > MAX && ready[mode]) { mode = 'sheets'; lab.textContent = 'Tap again to send all'; return; }
+          lab.textContent = 'Could not send. Try again';
         }).then(function () { busy = false; b.removeAttribute('aria-busy'); });
       });
     }
     var many = kind === 'photos' && urls.length > MAX, joined = many && !IOS;
     wire(btn, label, joined ? 'sheets' : 'all');
-    if (joined && canFiles()) {
-      var alt = document.createElement('button'); alt.type = 'button'; alt.className = 'sendalt'; alt.innerHTML = '<span>Or send separate photos, 10 at a time</span>';
-      btn.closest('.sendbar').appendChild(alt); wire(alt, alt.firstChild, 'ten');
-    }
   });
 })();
 
@@ -466,4 +460,11 @@ window.addEventListener('load', function () { setTimeout(function () { document.
   document.querySelectorAll('.gback').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); history.pushState(null, '', location.pathname); draw(true); }); });
   addEventListener('hashchange', function () { draw(true); }); addEventListener('popstate', function () { draw(true); });
   draw(false);
+})();
+
+/* Phones: the Book Now bar steps aside when the footer's last line is on screen, so the footer needs no empty space */
+(function () {
+  var end = document.querySelector('.footer__base'); if (!end || !('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('bar-steps');
+  new IntersectionObserver(function (e) { document.body.classList.toggle('at-end', e[e.length - 1].isIntersecting); }).observe(end);
 })();
