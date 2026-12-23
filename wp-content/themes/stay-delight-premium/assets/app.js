@@ -128,9 +128,9 @@
   let items = allBtns, i = 0, box;
   const tabs = $$('[data-tab]');
   tabs.forEach(t => t.addEventListener('click', () => {
-    tabs.forEach(x => x.setAttribute('aria-pressed', x === t ? 'true' : 'false'));
-    allBtns.forEach(b => { b.hidden = t.dataset.tab !== 'all' && b.dataset.cat !== t.dataset.tab; });
-    items = allBtns.filter(b => !b.hidden);
+    const box1 = t.closest('.gvilla') || document;
+    $$('[data-tab]', box1).forEach(x => x.setAttribute('aria-pressed', x === t ? 'true' : 'false'));
+    $$('button[data-full]', box1).forEach(b => { b.hidden = t.dataset.tab !== 'all' && b.dataset.cat !== t.dataset.tab; });
   }));
   let back = null;
   const trap = (e, root) => { if (e.key !== 'Tab') return; const f = $$('button', root); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
@@ -149,7 +149,7 @@
     stg.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); sx = null; });
     show(n); $('.lightbox__bar button', box).focus();
   };
-  allBtns.forEach(b => b.addEventListener('click', () => { back = b; open(items.indexOf(b)); }));
+  allBtns.forEach(b => b.addEventListener('click', () => { back = b; const pv = b.closest('.gvilla'); if (pv) items = $$('button[data-full]', pv).filter(x => !x.hidden); open(items.indexOf(b)); }));
   /* "View all photos": every photo at once in a grid; tap one to open it large */
   const openGrid = () => {
     const gb = document.createElement('div'); gb.className = 'lightbox lightbox--grid'; gb.setAttribute('role', 'dialog'); gb.setAttribute('aria-modal', 'true'); gb.setAttribute('aria-label', 'All photographs');
@@ -367,7 +367,7 @@ window.addEventListener('load', function () { setTimeout(function () { document.
       try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; }
     }
     function link() {
-      var u = kind === 'photos' ? location.origin + location.pathname : urls[0];
+      var u = kind === 'photos' ? location.origin + location.pathname + location.hash : urls[0];
       window.open('https://wa.me/?text=' + encodeURIComponent(villa + ', Lonavala: ' + NAMES[kind] + '\n' + u), '_blank', 'noopener');
     }
     /* Loads only the next group of files, and remembers it */
@@ -402,4 +402,23 @@ window.addEventListener('load', function () { setTimeout(function () { document.
       }).then(function () { busy = false; btn.removeAttribute('aria-busy'); });
     });
   });
+})();
+
+/* Gallery: choose a villa first, then its photos. The villa is kept in the address, so Back and shared links work. */
+(function () {
+  var pick = document.querySelector('.gpick'), panels = [].slice.call(document.querySelectorAll('.gvilla'));
+  if (!pick || !panels.length) return;
+  function draw(move) {
+    var h = decodeURIComponent(location.hash.slice(1)), on = null;
+    panels.forEach(function (p) { var s = p.dataset.slug === h; p.hidden = !s; if (s) on = p; else p.querySelectorAll('video').forEach(function (v) { v.pause(); }); });
+    pick.hidden = !!on;
+    if (move || on) {
+      var sec = document.querySelector('.gsection'), hd = document.querySelector('header');
+      window.scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + scrollY - (hd ? hd.offsetHeight : 0)), behavior: 'instant' });
+    }
+    if (move) { var f = on ? on.querySelector('.sendbar h2') : pick.querySelector('.gcard'); if (f) f.focus({ preventScroll: true }); }
+  }
+  document.querySelectorAll('.gback').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); history.pushState(null, '', location.pathname); draw(true); }); });
+  addEventListener('hashchange', function () { draw(true); }); addEventListener('popstate', function () { draw(true); });
+  draw(false);
 })();
