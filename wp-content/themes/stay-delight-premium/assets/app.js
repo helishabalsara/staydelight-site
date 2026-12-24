@@ -1,3 +1,8 @@
+/* Each villa's own guest limits and whether it has a live calendar (sd_villas_js in functions.php). A form follows the villa chosen in it. */
+function sdVilla(form) {
+  var all = SD.villas || {}, s = form && form.querySelector('select[name=villa], select[name=stay]'), o = s && s.selectedOptions[0];
+  return all[o ? o.textContent.trim() : ''] || { cal: 1, inc: SD.extra.included, charge: SD.extra.charge, max: SD.extra.max, note: '' };
+}
 (function () {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -29,6 +34,8 @@
   $$('input[type=date]').forEach(i => i.min = today);
   const qs = new URLSearchParams(location.search);
   $$('.sd-form[data-kind=enquiry], .sd-form[data-kind=booking]').forEach(f => ['checkin', 'checkout', 'guests'].forEach(k => { if (qs.get(k) && f.elements[k]) f.elements[k].value = qs.get(k); }));
+  /* the villa chosen on another page */
+  if (qs.get('stay')) $$('.sd-form select[name=villa]').forEach(s => { const o = [...s.options].find(x => x.dataset.slug === qs.get('stay')); if (o) s.value = o.value; });
   /* the booking form asks for adults and children, so the hero's guest count goes into adults */
   $$('.sd-form[data-kind=booking]').forEach(f => {
     if (/^\d{1,2}$/.test(qs.get('guests') || '')) f.elements.adults.value = qs.get('guests');
@@ -91,24 +98,24 @@
     const p = document.createElement('p'); p.className = 'group-note'; p.setAttribute('role', 'status'); p.hidden = true;
     /* last in the grid for the enquiry form: its layout rules count the fields by position */
     f.classList.contains('searchbar') ? f.after(p) : f.dataset.kind === 'enquiry' ? $('.form-grid', f).append(p) : els[els.length - 1].closest('.field').after(p);
-    const inc = +SD.extra.included, fee = +SD.extra.charge, max = +SD.extra.max;
     const chk = () => {
+      const E = sdVilla(f), inc = +E.inc, fee = +E.charge, max = +E.max;
       /* only adults are charged; the 20-guest limit counts everyone */
-      const n = els.reduce((t, e) => t + (+e.value || 0), 0), kids = f.elements.children ? +f.elements.children.value || 0 : 0, over = Math.min(n - kids, max) - inc;
+      const n = els.reduce((t, e) => t + (+e.value || 0), 0), kids = f.elements.children ? +f.elements.children.value || 0 : 0, over = inc ? Math.min(n - kids, max) - inc : 0; /* inc 0 = the villa has no set guest price */
       p.hidden = over <= 0 && n <= max;
-      p.textContent = [over > 0 ? `The villa rate covers ${inc} adults. Each extra adult is ₹${fee.toLocaleString('en-IN')} per night (${over} extra). No extra guest charge for children.` : '', n > max ? `The villa hosts at most ${max} guests.` : ''].filter(Boolean).join(' ');
-    }; els.forEach(e => e.addEventListener('input', chk)); chk();
+      p.textContent = [over > 0 ? E.note || `The villa rate covers ${inc} adults. Each extra adult is ₹${fee.toLocaleString('en-IN')} per night (${over} extra). No extra guest charge for children.` : '', n > max ? `${f.querySelector('select') && f.querySelector('select').selectedOptions[0].textContent === 'Any villa' ? 'Our largest villa' : 'The villa'} hosts at most ${max} guests.` : ''].filter(Boolean).join(' ');
+    }; els.forEach(e => e.addEventListener('input', chk)); const vs = f.elements.villa || f.elements.stay; if (vs) vs.addEventListener('change', chk); chk();
   });
   $$('.sd-form').forEach(form => form.addEventListener('submit', e => {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(form)), errs = {};
+    const d = Object.fromEntries(new FormData(form)), errs = {}, most = +sdVilla(form).max;
     const mailOptional = ['enquiry', 'booking'].includes(form.dataset.kind) && !(d.email || '').trim();
     Object.keys(V).forEach(k => { if (k in d && !(k === 'email' && mailOptional)) { const m = V[k](d[k]); if (m) errs[k] = m; } });
-    if (form.dataset.kind === 'booking') { const a = +d.adults; if (!Number.isInteger(a) || a < 1) errs.adults = 'Enter the number of adults.'; else if (a + (+d.children || 0) > +SD.extra.max) errs.adults = `The villa hosts at most ${SD.extra.max} guests in total.`; }
+    if (form.dataset.kind === 'booking') { const a = +d.adults; if (!Number.isInteger(a) || a < 1) errs.adults = 'Enter the number of adults.'; else if (a + (+d.children || 0) > most) errs.adults = `The villa hosts at most ${most} guests in total.`; }
     if (form.dataset.kind === 'enquiry' || form.dataset.kind === 'booking') {
       if (!d.checkin) errs.checkin = 'Choose a check-in date.'; else if (d.checkin < today) errs.checkin = "Check-in can't be in the past.";
       if (!d.checkout) errs.checkout = 'Choose a check-out date.'; else if (d.checkin && d.checkout <= d.checkin) errs.checkout = 'Check-out must be after check-in.';
-      const g = +d.guests; if (form.dataset.kind === 'enquiry' && (!Number.isInteger(g) || g < 1 || g > +SD.extra.max)) errs.guests = `Enter the number of guests (1 to ${SD.extra.max}).`;
+      const g = +d.guests; if (form.dataset.kind === 'enquiry' && (!Number.isInteger(g) || g < 1 || g > most)) errs.guests = `Enter the number of guests (1 to ${most}).`;
     }
     $$('.field', form).forEach(f => { const inp = $('[name]', f), m = errs[inp.name] || ''; f.dataset.invalid = !!m; $('.err', f).textContent = m; inp.setAttribute('aria-invalid', !!m); });
     const first = Object.keys(errs)[0]; if (first) return form.elements[first].focus();
@@ -230,15 +237,19 @@
   /* keep the calendar in step with dates typed in the form or carried over from the home page */
   const parse = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
   const free = (a, z) => { for (let x = new Date(a); x < z; x.setDate(x.getDate() + 1)) if (blocked.has(key(x))) return false; return true; };
-  const fromForm = f => { const a = parse(f.elements.checkin.value), z = parse(f.elements.checkout.value); if (!a || a < today || blocked.has(key(a))) { start = end = null; } else { start = a; end = z && z > a && free(a, z) ? z : null; view = new Date(a.getFullYear(), a.getMonth(), 1); } summary(); render(); };
+  const fromForm = f => { if (root.hidden) return; const a = parse(f.elements.checkin.value), z = parse(f.elements.checkout.value); if (!a || a < today || blocked.has(key(a))) { start = end = null; } else { start = a; end = z && z > a && free(a, z) ? z : null; view = new Date(a.getFullYear(), a.getMonth(), 1); } summary(); render(); };
   document.querySelectorAll('.sd-form').forEach(f => { if (!f.elements.checkin || !f.elements.checkout) return; ['checkin', 'checkout'].forEach(n => f.elements[n].addEventListener('change', () => fromForm(f))); if (f.elements.checkin.value) fromForm(f); else if (f.dataset.offerFrom) { const o = parse(f.dataset.offerFrom); if (o > today) view = new Date(o.getFullYear(), o.getMonth(), 1); } });
   render();
+  /* a villa without a live calendar: show a note, never another villa's prices or booked dates */
+  const ask = document.querySelector('[data-cal-ask]'), sel = gf && gf.elements.villa;
+  const swap = () => { const on = !!+sdVilla(gf).cal; root.hidden = !on; if (ask) ask.hidden = on; if (on) fromForm(gf); };
+  if (sel) { sel.addEventListener('change', () => { swap(); gf.dispatchEvent(new Event('sd-recheck')); }); swap(); }
   /* Live booked dates: availability.json is refreshed every 5 minutes from the Airbnb calendar, and this page re-checks it every minute. If it can't be read, the dates built into the page are used. */
   const refreshBooked = () => fetch('/availability.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !Array.isArray(j.blocked)) return;
     const next = new Set(j.blocked); if (next.size === blocked.size && [...next].every(k => blocked.has(k))) return;
     blocked.clear(); j.blocked.forEach(k => blocked.add(k));
-    if (start && end) { for (let x = new Date(start); x < end; x.setDate(x.getDate() + 1)) if (blocked.has(key(x))) { start = end = null; fill(); summary(); break; } }
+    if (!root.hidden && start && end) { for (let x = new Date(start); x < end; x.setDate(x.getDate() + 1)) if (blocked.has(key(x))) { start = end = null; fill(); summary(); break; } }
     render();
   }).catch(() => {});
   refreshBooked(); setInterval(refreshBooked, 60000);
@@ -345,8 +356,8 @@ function fmtDate(s) {
     msg.className = 'sd-clash'; msg.setAttribute('role', 'alert'); msg.hidden = true;
     msg.innerHTML = 'Some of these nights are already booked. Please pick other dates, or <a href="' + (document.getElementById('calendar') ? '#calendar' : '/book-now/#calendar') + '">see the availability calendar</a>.';
     (f.classList.contains('searchbar') ? f.parentNode : f).insertBefore(msg, f.classList.contains('searchbar') ? f.nextSibling : f.firstChild);
-    var check = function () { var bad = clash(i.value, o.value); msg.hidden = !bad; i.classList.toggle('is-clash', bad); o.classList.toggle('is-clash', bad); return bad; };
-    i.addEventListener('change', check); o.addEventListener('change', check); f.addEventListener('sd-recheck', check);
+    var check = function () { var bad = !!+sdVilla(f).cal && clash(i.value, o.value); msg.hidden = !bad; i.classList.toggle('is-clash', bad); o.classList.toggle('is-clash', bad); return bad; };
+    i.addEventListener('change', check); o.addEventListener('change', check); var vs = f.querySelector('select[name=villa], select[name=stay]'); if (vs) vs.addEventListener('change', check); f.addEventListener('sd-recheck', check);
     f.addEventListener('submit', function (e) { if (check()) { e.preventDefault(); e.stopImmediatePropagation(); msg.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, true);
   });
 })();

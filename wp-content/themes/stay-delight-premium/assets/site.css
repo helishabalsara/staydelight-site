@@ -1599,7 +1599,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .reviews::-webkit-scrollbar, .
 .cut { font-size: .68em; font-weight: 500; color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; } .saving__night { display: none; }
 @media (max-width: 999px) { .book-card .pn { display: none; } .book-card .saving__night { display: inline; } .book-card .cut { font-size: .82em; } .book-card .price { white-space: nowrap; } .book-card .saving { padding: 0; background: none; font-weight: 500; } }
 
-/* Peak-date note for the starred cut price (2026-12-23) */
+/* Highest-rate note for the starred cut price (2026-12-23) */
 .cut-star { font-size: .8rem !important; margin-left: .1em; vertical-align: super; line-height: 0; color: var(--muted); }
 .cut-note { margin: .6rem 0 0; font-size: .75rem; line-height: 1.4; color: var(--muted); } .feature > .cut-note { position: absolute; right: 1.2rem; bottom: .7rem; margin: 0; } .feature { position: relative; }
 .villa-main .cal + .cut-note { margin-bottom: 1rem; }
@@ -1648,3 +1648,71 @@ h1, h2, .h-1, .h-2 { text-wrap: balance; }
 @media (max-width: 640px) { body.home .vidband .eyebrow { font-size: .72rem !important; } }
 .villa-main p.cut-note { font-size: .75rem !important; }
 @media (max-width: 345px) { .book-card { padding-left: .6rem !important; padding-right: .6rem !important; gap: .35rem !important; } .book-card .price > small:first-child, .book-card .from { display: none; } .book-card .btn { padding-left: .6rem !important; padding-right: .6rem !important; font-size: .74rem !important; } }
+
+/* ===== More than one villa; approximate area maps (2026-12-24) ===== */
+.homevillas { display: grid; gap: clamp(1.5rem, 4vw, 3rem); }
+.areamap { margin: 1rem 0 0; border-radius: var(--r-lg); overflow: hidden; background: var(--mint); position: relative; }
+.areamap img { display: block; width: 100%; height: clamp(230px, 32vw, 380px); object-fit: cover; }
+.areamap figcaption { position: absolute; right: 0; bottom: 0; background: rgba(255,255,255,.88); padding: .25rem .6rem; font-size: .72rem; border-top-left-radius: 8px; color: #0d0d0d; }
+.areamap figcaption a { text-decoration: underline; }
+.areas { display: grid; gap: 2rem; } @media (min-width: 900px) { .areas { grid-template-columns: 1fr 1fr; } .areas .areamap img { height: 300px; } }
+.cal[hidden], .cal-ask[hidden], .cut-note[hidden] { display: none; }
+.cal-ask { margin: 0 0 1.2rem; }
+
+/* ===== Homepage: all villas (2026-12-24) ===== */
+.hvillas { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
+.hvilla { flex: 0 1 calc((100% - 3rem) / 3); min-width: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; color: var(--ink); }
+.hvillas--two .hvilla { flex-basis: calc((100% - 1.5rem) / 2); }
+.hvilla__pic { display: block; aspect-ratio: 3/2; overflow: hidden; background: var(--mint); } .hvillas--two .hvilla__pic { aspect-ratio: 16/9; }
+.hvilla__pic picture { display: block; height: 100%; } .hvilla__pic img, .hvilla__pic .slot { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); } .hvilla__pic:hover img { transform: scale(1.03); }
+.hvilla__txt { flex: 1; display: flex; flex-direction: column; gap: .7rem; padding: 1.3rem 1.4rem 1.4rem; }
+.hvilla h3 { margin: 0; font-size: 1.4rem; font-weight: 600; line-height: 1.2; } .hvilla h3 a { color: inherit; text-decoration: none; }
+.hvilla__facts { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0; padding: 0; list-style: none; font-size: .92rem; } .hvilla__facts li { display: inline-flex; align-items: center; gap: .4rem; } .hvilla__facts svg { width: 18px; height: 18px; }
+.hvilla__end { margin-top: auto; padding-top: .5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; } .hvilla .feature__price { font-size: 1.3rem; } .hvilla .cut-note { margin: .1rem 0 0; font-weight: 400; }
+.hvillas__all { margin: 2rem 0 0; text-align: center; }
+@media (max-width: 999px) { .hvilla, .hvillas--two .hvilla { flex-basis: calc((100% - 1.5rem) / 2); } }
+@media (max-width: 639px) { .hvillas { gap: 1.1rem; } .hvilla, .hvillas--two .hvilla { flex-basis: 100%; } .hvilla__txt { gap: .55rem; padding: 1.1rem 1.15rem 1.2rem; } .hvilla__facts { font-size: .86rem; gap: .35rem .9rem; } .hvilla__facts svg { display: none; } .hvilla__end .btn { min-height: 44px; padding-inline: 1.1rem; } }
+/* photo of every villa in place of a single-villa video */
+.villamix { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; align-self: center; width: 100%; }
+.villamix__i { position: relative; display: block; aspect-ratio: 1; border-radius: 18px; overflow: hidden; color: #fff; }
+.villamix__i:last-child:nth-child(odd) { grid-column: 1 / -1; aspect-ratio: 2/1; }
+.villamix__i img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); } .villamix__i:hover img { transform: scale(1.03); }
+.villamix__i span { position: absolute; inset: auto 0 0; padding: 2.2rem 1rem .8rem; background: linear-gradient(transparent, rgba(0,0,0,.72)); font-weight: 600; }
+@media (min-width: 900px) { body.home .vidband .vidsplit { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: clamp(2rem, 5vw, 5rem); } }
+@media (max-width: 899px) { .villamix { gap: .6rem; } .villamix__i { border-radius: 14px; } .villamix__i span { padding: 1.8rem .75rem .6rem; font-size: .9rem; } }
+.beds .bed { align-content: start; }
+#reviews .reviews { margin-top: 1rem; }
+
+/* ===== Phones: compact villa cards on Our Villas and the homepage (2026-12-24) ===== */
+@media (max-width: 639px) {
+  body .villas-page .villas-list { gap: 1.1rem; }
+  body .villas-page .vthumbs, body .villas-page .vchips { display: none; }
+  body .villas-page .feature__media, body .villas-page .feature__media .photo { aspect-ratio: 2/1; min-height: 0; height: auto; }
+  body .villas-page .feature__body { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center; gap: .35rem .6rem !important; padding: .9rem 1rem 1rem !important; }
+  body .villas-page .feature__body > .feature__loc, body .villas-page .feature__body > h2, body .villas-page .feature__body > .facts { grid-column: 1 / -1; margin: 0; width: auto; }
+  body .villas-page .feature__body > h2 { font-size: 1.25rem; }
+  body .villas-page .facts { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+  body .villas-page .fact { flex: 0 0 auto; white-space: nowrap; }
+  body .villas-page .fact { display: block; padding: 0; background: none; border: 0; min-height: 0; text-align: left; font-size: .86rem; }
+  body .villas-page .fact svg { display: none; }
+  body .villas-page .fact span { display: inline; font-size: .86rem; } body .villas-page .fact strong { display: inline; font-size: .86rem; margin-right: .25rem; }
+  body .villas-page .feature__price { margin: 0; font-size: 1.15rem; flex: 1 1 auto; }
+  body .villas-page .feature__btns { margin: 0; flex: 0 0 auto; width: auto; }
+  body .villas-page .feature__btns .btn { width: auto; flex: none; min-height: 44px; padding-inline: 1rem; }
+  body .villas-page .cut-note { padding: 0 1rem .8rem; margin: -.4rem 0 0; }
+  body .hvillas { gap: .9rem; } body .hvilla__pic, body .hvillas--two .hvilla__pic { aspect-ratio: 2/1; }
+  body .hvilla__txt { gap: .35rem; padding: .9rem 1rem 1rem; } body .hvilla h3 { font-size: 1.25rem; }
+  body .hvilla__end { flex-wrap: nowrap; padding-top: .2rem; gap: .5rem; } body .hvilla__end .btn { flex: none; padding-inline: .9rem; }
+  body .hvilla .feature__price, body .villas-page .feature__price { font-size: 1.08rem; line-height: 1.35; white-space: nowrap; }
+  body .hvilla .feature__price > small:first-child, body .villas-page .feature__price > small:first-child { display: block; font-size: .75rem; }
+  body .hvilla .feature__price .pn, body .villas-page .feature__price .pn { font-size: .75rem; }
+}
+
+/* Pool photos show the whole pool; map credit sits behind a small i button (2026-12-24) */
+.poolpic img { aspect-ratio: 4/3; }
+.areamap figcaption { display: flex; align-items: center; gap: .35rem; }
+.mapinfo { display: inline-flex; align-items: center; } .mapinfo[open] { flex-direction: row-reverse; gap: .35rem; }
+.mapinfo summary { list-style: none; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; font: 600 .75rem/1 inherit; color: #0d0d0d; }
+.mapinfo summary::-webkit-details-marker { display: none; }
+.mapinfo summary { border: 1px solid currentColor; border-radius: 50%; transform: scale(.75); }
+@media (min-width: 900px) { body.home .vidsplit__txt { justify-content: center; } body.home .vidsplit__txt > .vidpoints { flex: 0 0 auto; align-content: start; } }
