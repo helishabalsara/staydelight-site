@@ -119,6 +119,7 @@
     if (form.dataset.kind === 'booking') ok.innerHTML = `<p>Thank you! We have received your request. Our team will contact you within 30 minutes with availability and the final price.</p><p>To send it now, <a href="${wa}" target="_blank" rel="noopener">tap here to open WhatsApp</a>${mail}.</p>`;
     else if (form.dataset.kind === 'subscribe') ok.innerHTML = `<p>Thank you! <a href="${wa}" target="_blank" rel="noopener">Tap here to confirm on WhatsApp</a>.</p>`;
     else ok.innerHTML = `<p>Thank you — your ${form.dataset.kind === 'enquiry' ? 'enquiry' : 'details'} ${form.dataset.kind === 'enquiry' ? 'is' : 'are'} ready in WhatsApp. Press send there and we'll reply personally.</p><p>If WhatsApp didn't open, <a href="${wa}" target="_blank" rel="noopener">tap here to send it</a>${mail}.</p>`;
+    if (window.sdWaTrack) window.sdWaTrack(); // Google Ads count
     window.open(wa, '_blank', 'noopener');
   }));
 
